@@ -54,8 +54,14 @@ header{
     margin-right:6px;
 }
 
-.mono.leaflet-tile{
-    filter:grayscale(100%);
+/* OSM白黒レイヤーの画像だけを白黒化 */
+.leaflet-tile.mono {
+    filter: grayscale(100%) !important;
+}
+
+/* メッシュなどの重ね合わせレイヤーには適用しない */
+.leaflet-overlay-pane {
+    filter: none !important;
 }
 
 #status{
