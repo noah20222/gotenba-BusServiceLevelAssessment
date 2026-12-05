@@ -4,8 +4,7 @@
 
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
-content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 
 <title>御殿場市125mメッシュ運行水準評価</title>
 
@@ -44,6 +43,8 @@ header{
     font-size:12px;
     line-height:1.7;
     max-width:330px;
+    max-height:65vh;
+    overflow:auto;
 }
 
 .swatch{
@@ -54,14 +55,14 @@ header{
     margin-right:6px;
 }
 
-/* OSM白黒レイヤーの画像だけを白黒化 */
-.leaflet-tile.mono {
-    filter: grayscale(100%) !important;
+/* OSM白黒はタイルコンテナ内の画像だけを白黒化 */
+.leaflet-layer.mono img.leaflet-tile{
+    filter:grayscale(100%) !important;
 }
 
-/* メッシュなどの重ね合わせレイヤーには適用しない */
-.leaflet-overlay-pane {
-    filter: none !important;
+/* 分析レイヤーはカラーのまま */
+.leaflet-overlay-pane{
+    filter:none !important;
 }
 
 #status{
@@ -71,6 +72,7 @@ header{
     z-index:1000;
     background:white;
     padding:6px;
+    border-radius:5px;
 }
 
 #opacityControl{
@@ -148,34 +150,29 @@ header{
 </header>
 
 <div id="map"></div>
-
 <div id="status">読み込み中...</div>
 
 <div id="opacityControl">
+    <label for="meshOpacity">
+        <strong>メッシュの不透明度</strong>
+    </label>
 
-<label for="meshOpacity">
-<strong>メッシュの不透明度</strong>
-</label>
+    <div class="opacity-row">
+        <span>0%</span>
 
-<div class="opacity-row">
+        <input
+            type="range"
+            id="meshOpacity"
+            min="0"
+            max="100"
+            value="72"
+            step="1"
+        >
 
-<span>0%</span>
+        <span>100%</span>
+    </div>
 
-<input
-type="range"
-id="meshOpacity"
-min="0"
-max="100"
-value="72"
-step="1"
->
-
-<span>100%</span>
-
-</div>
-
-<div id="opacityValue">72%</div>
-
+    <div id="opacityValue">72%</div>
 </div>
 
 <button id="methodBtn" onclick="openMethodWindow()">
@@ -211,7 +208,7 @@ step="1"
 <p>
 275日間のGTFS運行設定を使用し、
 平日・休日別の1日平均便数を算出します。
-同一trip_idは重複除外します。
+同一trip_idは同一日内で重複除外します。
 </p>
 
 <h3>STEP 4：満点基準</h3>
@@ -231,13 +228,8 @@ step="1"
 
 <h3>STEP 5：総合評価</h3>
 
-<p>
-平日重み＝185÷275
-</p>
-
-<p>
-休日重み＝90÷275
-</p>
+<p>平日重み＝平日日数÷275</p>
+<p>休日重み＝休日日数÷275</p>
 
 <p>
 <b>
@@ -246,9 +238,7 @@ step="1"
 </b>
 </p>
 
-<p>
-運行不足優先度＝100－運行水準点
-</p>
+<p>運行不足優先度＝100－運行水準点</p>
 
 <h3>STEP 6：サービスレベル</h3>
 
@@ -287,7 +277,6 @@ GTFSは予定ダイヤであり、
 <script>
 
 function openMethodWindow(){
-
     const w = window.open(
         "",
         "evaluationMethod",
@@ -328,7 +317,7 @@ function openMethodWindow(){
 
 <script>
 
-const map = L.map("map",{
+const map = L.map("map", {
     preferCanvas:true
 }).setView([35.31,138.93],12);
 
@@ -372,9 +361,7 @@ const names = [
 let meshOpacity = 0.72;
 let meshLayer = null;
 
-const groups = keys.map(
-    () => L.layerGroup()
-);
+const groups = keys.map(() => L.layerGroup());
 
 const overlays = {};
 
@@ -391,9 +378,7 @@ L.control.layers(
     {collapsed:false}
 ).addTo(map);
 
-[0,1,2,3].forEach(
-    i => groups[i].addTo(map)
-);
+[0,1,2,3].forEach(i => groups[i].addTo(map));
 
 const colors = {
     "レベル5":"#1A9850",
@@ -405,7 +390,6 @@ const colors = {
 };
 
 function meshStyle(feature){
-
     return {
         color:"#666666",
         weight:0.3,
@@ -413,7 +397,6 @@ function meshStyle(feature){
             colors[feature.properties.service_class] || "#999999",
         fillOpacity:meshOpacity
     };
-
 }
 
 const fmt = (v,d=1) =>
@@ -427,44 +410,31 @@ const fmt = (v,d=1) =>
     );
 
 const esc = v => String(v ?? "").replace(
-    /[&<>"]/g,
+    /[&<>"']/g,
     c => ({
         "&":"&amp;",
         "<":"&lt;",
         ">":"&gt;",
-        '"':"&quot;"
+        '"':"&quot;",
+        "'":"&#39;"
     }[c])
 );
 
-const info = L.control({
-    position:"topright"
-});
+const info = L.control({position:"topright"});
 
 info.onAdd = function(){
-
-    this.div = L.DomUtil.create(
-        "div",
-        "panel"
-    );
-
+    this.div = L.DomUtil.create("div","panel");
     this.div.innerHTML =
         "<b>メッシュ情報</b><br>メッシュをクリック";
-
     return this.div;
 };
 
 info.addTo(map);
 
-const legend = L.control({
-    position:"bottomright"
-});
+const legend = L.control({position:"bottomright"});
 
 legend.onAdd = function(){
-
-    const div = L.DomUtil.create(
-        "div",
-        "panel"
-    );
+    const div = L.DomUtil.create("div","panel");
 
     const labels = [
         ["レベル5","サービス点80～100"],
@@ -489,7 +459,6 @@ legend.onAdd = function(){
 legend.addTo(map);
 
 function popup(feature){
-
     return Object.entries(feature.properties || {})
         .filter(([k,v]) =>
             v !== null && typeof v !== "object"
@@ -502,18 +471,12 @@ function popup(feature){
 }
 
 function routeColor(properties,fallback){
-
     const candidates = [
-        "color",
-        "COLOR",
-        "colour",
-        "stroke",
-        "line_color",
-        "route_color"
+        "color","COLOR","colour",
+        "stroke","line_color","route_color"
     ];
 
     for(const key of candidates){
-
         const value = properties[key];
 
         if(
@@ -534,107 +497,104 @@ const QH = 34.0;
 const WW = 0.6727272727272727;
 const HW = 0.32727272727272727;
 
-function draw(data,index){
+function showMeshInfo(p){
+    const weekday = Number(p.weekday_score ?? 0);
+    const holiday = Number(p.holiday_score ?? 0);
 
+    const weekdayWeighted = weekday * WW;
+    const holidayWeighted = holiday * HW;
+
+    const stopNames =
+        p.accessible_stop_names || "利用可能停留所なし";
+
+    info.div.innerHTML = `
+        <h3>125mメッシュ情報</h3>
+
+        <b>メッシュID</b><br>
+        ${esc(p.mesh_id)}<br>
+
+        <b>人口</b><br>
+        ${fmt(p.POP_T,0)}人<br>
+
+        <hr>
+
+        <h4>公共交通サービス</h4>
+
+        <b>サービスレベル</b><br>
+        ${esc(p.service_class)}<br>
+
+        <b>バス利用圏</b><br>
+        ${Number(p.bus_access) === 1 ? "圏内" : "圏外"}<br>
+
+        <b>利用可能停留所数</b><br>
+        ${fmt(p.stop_count,0)}か所<br>
+
+        <b>利用可能停留所名</b><br>
+        ${esc(stopNames)}<br>
+
+        <hr>
+
+        <h4>最寄り停留所</h4>
+
+        <b>停留所名</b><br>
+        ${esc(p.nearest_stop_name || "不明")}<br>
+
+        <b>直線距離</b><br>
+        ${fmt(p.nearest_stop_m,0)}m<br>
+
+        <hr>
+
+        <h4>アクセス可能な運行便数</h4>
+
+        <b>平日平均</b><br>
+        ${fmt(p.weekday_trips,2)}便/日<br>
+
+        <b>休日平均</b><br>
+        ${fmt(p.holiday_trips,2)}便/日<br>
+
+        <b>GTFS路線ID数</b><br>
+        ${fmt(p.route_count,0)}<br>
+
+        <hr>
+
+        <h4>評価点の計算内訳</h4>
+
+        平日評価：
+        ${fmt(weekday)}点<br>
+
+        平日加重点：
+        ${fmt(weekdayWeighted)}点<br>
+
+        休日評価：
+        ${fmt(holiday)}点<br>
+
+        休日加重点：
+        ${fmt(holidayWeighted)}点<br>
+
+        <hr>
+
+        <b>総合運行水準：
+        ${fmt(p.service_score)}点</b><br>
+
+        <b>運行不足優先度：
+        ${fmt(p.B_priority_score)}点</b>
+    `;
+}
+
+function draw(data,index){
     const options = {};
 
     if(index === 0){
-
         options.style = meshStyle;
 
         options.onEachFeature = (feature,layer) => {
-
             layer.on("click",() => {
-
-                const p = feature.properties;
-
-                const weekday = Math.min(
-                    100,
-                    Number(p.weekday_trips || 0) / QW * 100
-                );
-
-                const holiday = Math.min(
-                    100,
-                    Number(p.holiday_trips || 0) / QH * 100
-                );
-
-                info.div.innerHTML = `
-                    <b>メッシュ情報</b><br>
-
-                    ID：${esc(p.mesh_id)}<br>
-                    人口：${fmt(p.POP_T,0)}人<br>
-
-                    <hr>
-
-                    <b>利用可能な路線バス</b><br>
-
-                    サービスレベル：
-                    ${esc(p.service_class)}<br>
-
-                    利用圏：
-                    ${p.bus_access ? "圏内" : "圏外"}<br>
-
-                    利用可能停留所：
-                    ${fmt(p.stop_count,0)}か所<br>
-
-                    停留所名：
-                    ${esc(p.accessible_stop_names || "なし")}<br>
-
-                    <hr>
-
-                    <b>最寄り停留所</b><br>
-
-                    ${esc(p.nearest_stop_name)}<br>
-
-                    直線距離：
-                    ${fmt(p.nearest_stop_m,0)}m<br>
-
-                    <hr>
-
-                    <b>アクセス可能な運行便数</b><br>
-
-                    平日平均：
-                    ${fmt(p.weekday_trips,2)}便/日<br>
-
-                    休日平均：
-                    ${fmt(p.holiday_trips,2)}便/日<br>
-
-                    GTFS路線ID数：
-                    ${fmt(p.route_count,0)}<br>
-
-                    <hr>
-
-                    <b>評価点</b><br>
-
-                    平日評価：
-                    ${fmt(weekday)}点<br>
-
-                    休日評価：
-                    ${fmt(holiday)}点<br>
-
-                    平日加重点：
-                    ${fmt(weekday*WW)}点<br>
-
-                    休日加重点：
-                    ${fmt(holiday*HW)}点<br>
-
-                    <hr>
-
-                    <b>総合運行水準：
-                    ${fmt(p.service_score)}点</b><br>
-
-                    運行不足優先度：
-                    ${fmt(p.B_priority_score)}点
-                `;
-
+                showMeshInfo(feature.properties);
             });
-
         };
-
     }
 
     else if(index === 1){
-
         options.style = {
             color:"#111111",
             weight:2,
@@ -646,11 +606,9 @@ function draw(data,index){
         options.onEachFeature = (f,l) => {
             l.bindPopup(popup(f));
         };
-
     }
 
     else if(index === 2 || index === 4){
-
         options.style = f => ({
             color:routeColor(
                 f.properties || {},
@@ -663,13 +621,10 @@ function draw(data,index){
         options.onEachFeature = (f,l) => {
             l.bindPopup(popup(f));
         };
-
     }
 
     else{
-
         options.pointToLayer = (f,latlng) => {
-
             const routeBus = index === 3;
 
             return L.circleMarker(latlng,{
@@ -679,13 +634,11 @@ function draw(data,index){
                 fillOpacity:1,
                 weight:1
             });
-
         };
 
         options.onEachFeature = (f,l) => {
             l.bindPopup(popup(f));
         };
-
     }
 
     const layer = L.geoJSON(data,options);
@@ -703,50 +656,78 @@ function draw(data,index){
 // 不透明度スライダー
 // ============================================================
 
-const opacitySlider =
-    document.getElementById("meshOpacity");
-
-const opacityValue =
-    document.getElementById("opacityValue");
+const opacitySlider = document.getElementById("meshOpacity");
+const opacityValue = document.getElementById("opacityValue");
 
 opacitySlider.addEventListener("input",function(){
-
     meshOpacity = Number(this.value) / 100;
-
     opacityValue.textContent = this.value + "%";
 
     if(meshLayer){
         meshLayer.setStyle(meshStyle);
     }
-
 });
 
 // ============================================================
-// 統合JSON読み込み
+// JSON読み込み・属性検証・キャッシュ対策
 // ============================================================
 
-fetch("./gotenba_map_data.json")
+const DATA_VERSION = "758e6510d3a2";
 
+fetch(
+    "./gotenba_map_data.json?v=" + DATA_VERSION,
+    {cache:"no-store"}
+)
 .then(response => {
-
     if(!response.ok){
         throw Error("JSON HTTP " + response.status);
     }
 
     return response.json();
-
 })
-
 .then(allData => {
+    const required = [
+        "accessible_stop_names",
+        "nearest_stop_name",
+        "nearest_stop_m",
+        "stop_count",
+        "weekday_trips",
+        "holiday_trips",
+        "route_count",
+        "weekday_score",
+        "holiday_score",
+        "service_score",
+        "B_priority_score",
+        "service_class"
+    ];
+
+    const features = allData.mesh_service?.features;
+
+    if(!Array.isArray(features) || features.length === 0){
+        throw Error("メッシュデータがありません");
+    }
+
+    for(const feature of features){
+        const properties = feature.properties || {};
+
+        const missing = required.filter(
+            name => !(name in properties)
+        );
+
+        if(missing.length > 0){
+            throw Error(
+                "メッシュ属性不足: " + missing.join(", ")
+            );
+        }
+    }
 
     let bounds = null;
 
     keys.forEach((key,index) => {
-
         const data = allData[key];
 
         if(!data || data.type !== "FeatureCollection"){
-            throw Error("レイヤー不足：" + key);
+            throw Error("レイヤー不足: " + key);
         }
 
         const layer = draw(data,index);
@@ -754,7 +735,6 @@ fetch("./gotenba_map_data.json")
         if(index === 0){
             bounds = layer.getBounds();
         }
-
     });
 
     if(bounds && bounds.isValid()){
@@ -762,24 +742,18 @@ fetch("./gotenba_map_data.json")
     }
 
     document.getElementById("status").textContent =
-        "読み込み完了";
+        "新しいメッシュ情報を読み込みました";
 
     setTimeout(() => {
-
         document.getElementById("status").style.display =
             "none";
-
     },2500);
-
 })
-
 .catch(error => {
-
     document.getElementById("status").textContent =
-        "読み込みエラー：" + error.message;
+        "読み込みエラー: " + error.message;
 
     console.error(error);
-
 });
 
 </script>
