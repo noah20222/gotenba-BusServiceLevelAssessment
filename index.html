@@ -1,20 +1,25 @@
 
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+
 <title>御殿場市125mメッシュ運行水準評価</title>
 
 <link rel="stylesheet"
 href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
+
 html,body{
     margin:0;
     height:100%;
     font-family:sans-serif;
 }
+
 header{
     height:52px;
     background:#17365d;
@@ -25,9 +30,12 @@ header{
     font-weight:bold;
     box-sizing:border-box;
 }
+
 #map{
     height:calc(100vh - 52px);
+    width:100%;
 }
+
 .panel{
     background:white;
     padding:10px;
@@ -37,6 +45,7 @@ header{
     font-size:12px;
     max-width:320px;
 }
+
 .swatch{
     display:inline-block;
     width:15px;
@@ -44,6 +53,7 @@ header{
     border:1px solid #888;
     margin-right:6px;
 }
+
 #status{
     position:absolute;
     z-index:1000;
@@ -52,6 +62,7 @@ header{
     background:white;
     padding:6px;
 }
+
 #methodBtn{
     position:absolute;
     z-index:1000;
@@ -63,6 +74,7 @@ header{
     border-radius:5px;
     cursor:pointer;
 }
+
 #methodBox{
     display:none;
     position:absolute;
@@ -79,20 +91,25 @@ header{
     border-radius:8px;
     line-height:1.7;
 }
+
 #methodBox button{
     float:right;
 }
+
 .mono-tiles{
     filter:grayscale(100%);
 }
+
 .leaflet-control-layers{
     max-height:50vh;
     overflow:auto;
 }
+
 @media(max-width:650px){
     header{font-size:12px}
     .panel{max-width:190px;font-size:11px}
 }
+
 </style>
 </head>
 
@@ -100,8 +117,13 @@ header{
 
 <header>
 御殿場市 125mメッシュ別 公共交通運行水準評価
-iv id="map"></div>
-<div id="status">地図データを読み込み中...</div>
+</header>
+
+<div id="map"></div>
+
+<div id="status">
+地図データを読み込み中...
+</div>
 
 <button id="methodBtn"
 onclick="document.getElementById('methodBox').style.display='block'">
@@ -109,6 +131,7 @@ onclick="document.getElementById('methodBox').style.display='block'">
 </button>
 
 <div id="methodBox">
+
 <button
 onclick="document.getElementById('methodBox').style.display='none'">
 閉じる ×
@@ -122,13 +145,21 @@ onclick="document.getElementById('methodBox').style.display='none'">
 </p>
 
 <h3>① 停留所利用圏</h3>
+
 <ol>
-<li>停留所から道路ネットワーク上300m以内の道路を抽出。</li>
-<li>道路中心線の左右5mを利用圏として面化。</li>
-<li>125mメッシュと一部でも重なれば利用可能と判定。</li>
+<li>
+停留所から道路ネットワーク上300m以内の道路を抽出。
+</li>
+<li>
+道路中心線の左右5mを利用圏として面化。
+</li>
+<li>
+125mメッシュと一部でも重なれば利用可能と判定。
+</li>
 </ol>
 
 <h3>② 運行便数</h3>
+
 <p>
 利用可能な停留所を通るGTFSの便を、
 代表平日・休日別に集計します。
@@ -136,51 +167,93 @@ onclick="document.getElementById('methodBox').style.display='none'">
 </p>
 
 <h3>③ 点数化</h3>
-<p>平日点＝min(100, 平日便数÷60×100)</p>
-<p>休日点＝min(100, 休日便数÷40×100)</p>
-<p><b>運行水準点＝平日点×0.7＋休日点×0.3</b></p>
-<p>運行不足優先度＝100－運行水準点</p>
+
+<p>
+平日点＝min(100, 平日便数÷60×100)
+</p>
+
+<p>
+休日点＝min(100, 休日便数÷40×100)
+</p>
+
+<p>
+<b>
+運行水準点＝平日点×0.7＋休日点×0.3
+</b>
+</p>
+
+<p>
+運行不足優先度＝100－運行水準点
+</p>
 
 <h3>④ 計算例</h3>
+
 <p>
 平日30便・休日20便の場合、
 平日50点・休日50点、
-運行水準50点、運行不足優先度50点です。
+運行水準50点、
+運行不足優先度50点です。
 </p>
 
 <h3>⑤ 評価区分</h3>
+
 <ul>
 <li>高：80～100点</li>
 <li>中高：60～80点未満</li>
 <li>中：40～60点未満</li>
 <li>低：20～40点未満</li>
 <li>極低：0～20点未満</li>
-<li>公共交通空白：対象路線バス300m利用圏外</li>
+<li>
+公共交通空白：対象路線バス300m利用圏外
+</li>
 </ul>
 
 <h3>⑥ 留意事項</h3>
+
 <p>
 60便・40便の満点基準と70:30の重みは暫定値です。
 道路接続とGTFS停留所照合には近似が含まれます。
 </p>
+
 <p>
 メッシュの一部が利用圏内でも、
 全住民が300m以内とは限りません。
+</p>
+
+<p>
 路線数はGTFS route_idの数です。
 </p>
+
 <p>
 公共交通空白は鉄道・病院送迎バスを含む
 全公共交通の空白を意味しません。
 </p>
+
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-const map=L.map("map",{preferCanvas:true})
-    .setView([35.31,138.93],12);
 
-const standard=L.tileLayer(
+// ============================================================
+// 地図初期化
+// ============================================================
+
+const map = L.map(
+    "map",
+    {
+        preferCanvas:true
+    }
+).setView(
+    [35.31,138.93],
+    12
+);
+
+// ============================================================
+// 背景地図
+// ============================================================
+
+const standard = L.tileLayer(
     "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     {
         attribution:"&copy; OpenStreetMap contributors",
@@ -188,7 +261,7 @@ const standard=L.tileLayer(
     }
 );
 
-const mono=L.tileLayer(
+const mono = L.tileLayer(
     "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     {
         attribution:"&copy; OpenStreetMap contributors",
@@ -199,7 +272,11 @@ const mono=L.tileLayer(
 
 standard.addTo(map);
 
-const names=[
+// ============================================================
+// レイヤー設定
+// ============================================================
+
+const names = [
     "125mメッシュ運行水準",
     "都市計画区域",
     "路線バスルート",
@@ -208,7 +285,7 @@ const names=[
     "病院送迎バス停留所"
 ];
 
-const keys=[
+const keys = [
     "mesh_service",
     "urban_planning",
     "bus_routes",
@@ -217,13 +294,17 @@ const keys=[
     "hospital_bus_stops"
 ];
 
-const groups=keys.map(()=>L.layerGroup());
+const groups = keys.map(
+    () => L.layerGroup()
+);
 
-const overlays={};
+const overlays = {};
 
-names.forEach((name,i)=>{
-    overlays[name]=groups[i];
-});
+names.forEach(
+    (name,i) => {
+        overlays[name] = groups[i];
+    }
+);
 
 L.control.layers(
     {
@@ -231,12 +312,20 @@ L.control.layers(
         "OSM 白黒":mono
     },
     overlays,
-    {collapsed:false}
+    {
+        collapsed:false
+    }
 ).addTo(map);
 
-[0,1,2,3].forEach(i=>groups[i].addTo(map));
+[0,1,2,3].forEach(
+    i => groups[i].addTo(map)
+);
 
-const colors={
+// ============================================================
+// 運行水準の色
+// ============================================================
+
+const colors = {
     "高":"#1A9850",
     "中高":"#91CF60",
     "中":"#FFFFBF",
@@ -245,17 +334,25 @@ const colors={
     "公共交通空白":"#4A4A4A"
 };
 
-const fmt=(v,d=1)=>
-    v===null||v===undefined||!Number.isFinite(Number(v))
-    ?"なし"
-    :Number(v).toLocaleString(
+// ============================================================
+// 表示用関数
+// ============================================================
+
+const fmt = (v,d=1) =>
+    v===null ||
+    v===undefined ||
+    !Number.isFinite(Number(v))
+    ? "なし"
+    : Number(v).toLocaleString(
         "ja-JP",
-        {maximumFractionDigits:d}
+        {
+            maximumFractionDigits:d
+        }
     );
 
-const esc=v=>String(v??"").replace(
+const esc = v => String(v ?? "").replace(
     /[&<>"']/g,
-    c=>({
+    c => ({
         "&":"&amp;",
         "<":"&lt;",
         ">":"&gt;",
@@ -264,37 +361,69 @@ const esc=v=>String(v??"").replace(
     }[c])
 );
 
-const panel=L.control({position:"topright"});
+// ============================================================
+// メッシュ情報
+// ============================================================
 
-panel.onAdd=function(){
-    this.div=L.DomUtil.create("div","panel");
-    this.div.innerHTML=
+const panel = L.control({
+    position:"topright"
+});
+
+panel.onAdd = function(){
+
+    this.div = L.DomUtil.create(
+        "div",
+        "panel"
+    );
+
+    this.div.innerHTML =
         "<b>メッシュ情報</b><br>メッシュをクリック";
+
     return this.div;
 };
 
 panel.addTo(map);
 
-const legend=L.control({position:"bottomright"});
+// ============================================================
+// 凡例
+// ============================================================
 
-legend.onAdd=function(){
-    const div=L.DomUtil.create("div","panel");
+const legend = L.control({
+    position:"bottomright"
+});
 
-    const labels=[
+legend.onAdd = function(){
+
+    const div = L.DomUtil.create(
+        "div",
+        "panel"
+    );
+
+    const labels = [
         ["高","80～100点"],
         ["中高","60～80点未満"],
         ["中","40～60点未満"],
         ["低","20～40点未満"],
         ["極低","0～20点未満"],
-        ["公共交通空白","路線バス300m利用圏外"]
+        [
+            "公共交通空白",
+            "路線バス300m利用圏外"
+        ]
     ];
 
-    div.innerHTML=
-        "<b>運行水準（暫定）</b><br>"+
-        labels.map(([name,text])=>
-            '<div><span class="swatch" style="background:'+
-            colors[name]+'"></span>'+
-            name+"："+text+"</div>"
+    div.innerHTML =
+        "<b>運行水準（暫定）</b><br>" +
+
+        labels.map(
+            ([name,text]) =>
+                '<div>' +
+                '<span class="swatch" style="background:' +
+                colors[name] +
+                '"></span>' +
+                name +
+                "：" +
+                text +
+                "</div>"
         ).join("");
 
     return div;
@@ -302,178 +431,303 @@ legend.onAdd=function(){
 
 legend.addTo(map);
 
+// ============================================================
+// ポップアップ
+// ============================================================
+
 function popup(feature){
-    return Object.entries(feature.properties||{})
-        .filter(([k,v])=>v!==null&&typeof v!=="object")
-        .slice(0,10)
-        .map(([k,v])=>
-            "<b>"+esc(k)+"</b>："+esc(v)
-        ).join("<br>");
+
+    return Object.entries(
+        feature.properties || {}
+    )
+    .filter(
+        ([k,v]) =>
+            v!==null &&
+            typeof v!=="object"
+    )
+    .slice(0,10)
+    .map(
+        ([k,v]) =>
+            "<b>" + esc(k) + "</b>：" + esc(v)
+    )
+    .join("<br>");
 }
 
+// ============================================================
+// 路線色
+// ============================================================
+
 function lineColor(properties,fallback){
-    const candidates=[
-        "color","COLOR","colour",
-        "stroke","line_color","route_color"
+
+    const candidates = [
+        "color",
+        "COLOR",
+        "colour",
+        "stroke",
+        "line_color",
+        "route_color"
     ];
 
     for(const key of candidates){
-        const value=properties[key];
+
+        const value = properties[key];
 
         if(
             typeof value==="string" &&
             /^#?[0-9a-fA-F]{6}$/.test(value)
         ){
+
             return value.startsWith("#")
-                ?value:"#"+value;
+                ? value
+                : "#" + value;
         }
     }
 
     return fallback;
 }
 
-function drawLayer(data,index){
-    const options={};
+// ============================================================
+// 各レイヤー描画
+// ============================================================
 
+function drawLayer(data,index){
+
+    const options = {};
+
+    // 125mメッシュ
     if(index===0){
-        options.style=f=>({
+
+        options.style = feature => ({
             color:"#666666",
             weight:0.3,
             fillColor:
-                colors[f.properties.service_class]||"#999999",
+                colors[feature.properties.service_class]
+                || "#999999",
             fillOpacity:0.72
         });
 
-        options.onEachFeature=(feature,layer)=>{
-            layer.on("click",()=>{
-                const p=feature.properties;
+        options.onEachFeature = (feature,layer) => {
 
-                const wd=Math.min(
+            layer.on("click",() => {
+
+                const p = feature.properties;
+
+                const wd = Math.min(
                     100,
-                    Number(p.weekday_trips||0)/60*100
+                    Number(p.weekday_trips || 0) / 60 * 100
                 );
 
-                const hd=Math.min(
+                const hd = Math.min(
                     100,
-                    Number(p.holiday_trips||0)/40*100
+                    Number(p.holiday_trips || 0) / 40 * 100
                 );
 
-                panel.div.innerHTML=`
+                panel.div.innerHTML = `
                     <b>メッシュ情報</b><br>
+
                     ID：${esc(p.mesh_id)}<br>
                     人口：${fmt(p.POP_T,0)}人<br>
+
                     <hr>
+
                     平日便数：${fmt(p.weekday_trips,0)}便<br>
                     休日便数：${fmt(p.holiday_trips,0)}便<br>
+
                     停留所数：${fmt(p.stop_count,0)}<br>
                     GTFS路線ID数：${fmt(p.route_count,0)}<br>
+
                     <hr>
+
                     平日評価：${fmt(wd)}点<br>
                     平日加重点：${fmt(wd*0.7)}点<br>
+
                     休日評価：${fmt(hd)}点<br>
                     休日加重点：${fmt(hd*0.3)}点<br>
+
                     <hr>
-                    <b>運行水準：${fmt(p.service_score)}点</b><br>
+
+                    <b>
+                    運行水準：${fmt(p.service_score)}点
+                    </b><br>
+
                     運行不足優先度：
                     ${fmt(p.B_priority_score)}点<br>
+
                     区分：${esc(p.service_class)}
                 `;
+
             });
+
         };
+
     }
 
+    // 都市計画区域
     else if(index===1){
-        options.style={
+
+        options.style = {
             color:"#CC2222",
             weight:2.5,
             fillOpacity:0
         };
 
-        options.onEachFeature=(f,l)=>{
-            l.bindPopup(popup(f));
+        options.onEachFeature = (f,l) => {
+            l.bindPopup(
+                popup(f)
+            );
         };
+
     }
 
-    else if(index===2||index===4){
-        options.style=f=>({
+    // 路線バス・病院送迎バスルート
+    else if(index===2 || index===4){
+
+        options.style = f => ({
             color:lineColor(
-                f.properties||{},
-                index===2?"#2266AA":"#E67E22"
+                f.properties || {},
+                index===2
+                    ? "#2266AA"
+                    : "#E67E22"
             ),
-            weight:index===2?3:4,
+            weight:index===2 ? 3 : 4,
             opacity:0.9
         });
 
-        options.onEachFeature=(f,l)=>{
-            l.bindPopup(popup(f));
+        options.onEachFeature = (f,l) => {
+            l.bindPopup(
+                popup(f)
+            );
         };
+
     }
 
+    // 路線バス・病院送迎バス停留所
     else{
-        options.pointToLayer=(f,latlng)=>{
-            const routeBus=index===3;
 
-            return L.circleMarker(latlng,{
-                radius:routeBus?4:5,
-                color:routeBus?"#164B99":"#AE4B0A",
-                fillColor:routeBus?"#368BFA":"#FF982D",
-                fillOpacity:1,
-                weight:1
-            });
+        options.pointToLayer = (f,latlng) => {
+
+            const routeBus = index===3;
+
+            return L.circleMarker(
+                latlng,
+                {
+                    radius:routeBus ? 4 : 5,
+                    color:routeBus
+                        ? "#164B99"
+                        : "#AE4B0A",
+                    fillColor:routeBus
+                        ? "#368BFA"
+                        : "#FF982D",
+                    fillOpacity:1,
+                    weight:1
+                }
+            );
+
         };
 
-        options.onEachFeature=(f,l)=>{
-            l.bindPopup(popup(f));
+        options.onEachFeature = (f,l) => {
+            l.bindPopup(
+                popup(f)
+            );
         };
+
     }
 
-    const layer=L.geoJSON(data,options);
+    const layer = L.geoJSON(
+        data,
+        options
+    );
+
     groups[index].addLayer(layer);
 
     return layer;
 }
 
+// ============================================================
+// 統合JSON読み込み
+// ============================================================
+
 fetch("./gotenba_map_data.json")
-.then(response=>{
+
+.then(response => {
+
     if(!response.ok){
-        throw Error("JSON HTTP "+response.status);
+
+        throw Error(
+            "JSON HTTP " + response.status
+        );
+
     }
+
     return response.json();
+
 })
-.then(allData=>{
-    let bounds=null;
 
-    keys.forEach((key,index)=>{
-        const data=allData[key];
+.then(allData => {
 
-        if(!data||data.type!=="FeatureCollection"){
-            throw Error("JSONレイヤー不足："+key);
+    let bounds = null;
+
+    keys.forEach(
+        (key,index) => {
+
+            const data = allData[key];
+
+            if(
+                !data ||
+                data.type!=="FeatureCollection"
+            ){
+
+                throw Error(
+                    "JSONレイヤー不足：" + key
+                );
+
+            }
+
+            const layer = drawLayer(
+                data,
+                index
+            );
+
+            if(index===0){
+                bounds = layer.getBounds();
+            }
+
         }
+    );
 
-        const layer=drawLayer(data,index);
-
-        if(index===0){
-            bounds=layer.getBounds();
-        }
-    });
-
-    if(bounds&&bounds.isValid()){
+    if(bounds && bounds.isValid()){
         map.fitBounds(bounds);
     }
 
-    document.getElementById("status").textContent=
-        "読み込み完了";
+    document.getElementById(
+        "status"
+    ).textContent = "読み込み完了";
 
-    setTimeout(()=>{
-        document.getElementById("status").style.display="none";
-    },2500);
+    setTimeout(
+        () => {
+
+            document.getElementById(
+                "status"
+            ).style.display = "none";
+
+        },
+        2500
+    );
+
 })
-.catch(error=>{
-    document.getElementById("status").textContent=
-        "読み込みエラー："+error.message;
+
+.catch(error => {
+
+    document.getElementById(
+        "status"
+    ).textContent =
+        "読み込みエラー：" + error.message;
 
     console.error(error);
+
 });
+
 </script>
+
 </body>
 </html>
