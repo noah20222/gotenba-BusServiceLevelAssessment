@@ -50,8 +50,14 @@ header{
     margin-right:6px;
 }
 
-.mono{
+/* OSMのタイル画像だけを白黒にする */
+.mono.leaflet-tile{
     filter:grayscale(100%);
+}
+
+/* メッシュなどの重ね合わせレイヤーはカラー */
+.leaflet-overlay-pane{
+    filter:none;
 }
 
 #status{
@@ -87,9 +93,25 @@ header{
     width:min(650px,85vw);
     max-height:75vh;
     overflow:auto;
-    box-shadow:0 2px 30px #3338;
     border-radius:8px;
     line-height:1.7;
+}
+
+#opacityControl{
+    position:absolute;
+    bottom:25px;
+    left:12px;
+    z-index:1000;
+    background:white;
+    padding:12px;
+    border-radius:6px;
+    box-shadow:0 1px 9px #7778;
+    font-size:13px;
+}
+
+#meshOpacity{
+    width:180px;
+    margin-top:8px;
 }
 
 .leaflet-control-layers{
@@ -114,17 +136,28 @@ header{
 <div id="map"></div>
 <div id="status">読み込み中...</div>
 
-<button id="methodBtn"
-onclick="openMethodWindow()">
+<!-- メッシュ不透明度 -->
+<div id="opacityControl">
+    <label for="meshOpacity">
+        メッシュ不透明度：
+        <span id="opacityValue">72%</span>
+    </label>
+    <br>
+    <input
+        id="meshOpacity"
+        type="range"
+        min="0"
+        max="100"
+        value="72"
+        step="1"
+    >
+</div>
+
+<button id="methodBtn" onclick="openMethodWindow()">
 評価方法・凡例
 </button>
 
 <div id="method">
-
-<button style="float:right"
-onclick="document.getElementById('method').style.display='none'">
-閉じる ×
-</button>
 
 <h2>運行水準評価の考え方</h2>
 
@@ -244,7 +277,7 @@ function openMethodWindow(){
     );
 
     if(!w){
-        alert("別ウィンドウを開けません。ポップアップを許可してください。");
+        alert("ポップアップを許可してください。");
         return;
     }
 
@@ -262,7 +295,6 @@ function openMethodWindow(){
         'line-height:1.85;color:#223}' +
         'h2,h3{color:#17365d}' +
         'li{margin:8px 0}' +
-        'button{display:none}' +
         '</style></head><body>' +
         body +
         '</body></html>'
@@ -318,6 +350,9 @@ const names = [
     "病院送迎バス停留所"
 ];
 
+let meshOpacity = 0.72;
+let meshLayer = null;
+
 const groups = keys.map(() => L.layerGroup());
 
 const overlays = {};
@@ -345,6 +380,16 @@ const colors = {
     "レベル1":"#D73027",
     "公共交通空白":"#4A4A4A"
 };
+
+function meshStyle(feature){
+    return {
+        color:"#666666",
+        weight:0.3,
+        fillColor:
+            colors[feature.properties.service_class] || "#999999",
+        fillOpacity:meshOpacity
+    };
+}
 
 const fmt = (v,d=1) =>
     v===null ||
@@ -447,13 +492,7 @@ function draw(data,index){
     const options = {};
 
     if(index === 0){
-        options.style = f => ({
-            color:"#666666",
-            weight:0.3,
-            fillColor:
-                colors[f.properties.service_class] || "#999999",
-            fillOpacity:0.72
-        });
+        options.style = meshStyle;
 
         options.onEachFeature = (feature,layer) => {
             layer.on("click",() => {
@@ -557,10 +596,38 @@ function draw(data,index){
     }
 
     const layer = L.geoJSON(data,options);
+
+    if(index === 0){
+        meshLayer = layer;
+    }
+
     groups[index].addLayer(layer);
 
     return layer;
 }
+
+// ============================================================
+// 透明度スライダー
+// ============================================================
+
+const opacitySlider = document.getElementById("meshOpacity");
+const opacityValue = document.getElementById("opacityValue");
+
+opacitySlider.addEventListener("input",function(){
+
+    meshOpacity = Number(this.value) / 100;
+
+    opacityValue.textContent = this.value + "%";
+
+    if(meshLayer){
+        meshLayer.setStyle(meshStyle);
+    }
+
+});
+
+// ============================================================
+// 統合JSON読み込み
+// ============================================================
 
 fetch("./gotenba_map_data.json")
 
